@@ -1,10 +1,9 @@
-# euribor-forecast-arima-prophet
-Forecast del Euríbor 12M con ARIMA y Prophet. Análisis de impacto en compraventa de vivienda residencial en España.
 # Forecast del Euríbor 12M y su impacto en la compraventa de vivienda residencial en España
 
 ![R](https://img.shields.io/badge/Language-R-276DC3?style=flat&logo=r)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat)
 ![Status](https://img.shields.io/badge/Status-Completed-brightgreen?style=flat)
+[![Actualización mensual](https://github.com/joseluislopezferrero/euribor-forecast-arima-prophet/actions/workflows/actualizar_forecast.yml/badge.svg)](https://github.com/joseluislopezferrero/euribor-forecast-arima-prophet/actions/workflows/actualizar_forecast.yml)
 ![University](https://img.shields.io/badge/URJC-Máster%20Ciencias%20Actuariales%20y%20Financieras-C8102E?style=flat)
 
 > **Proyecto Series Temporales** 
@@ -44,7 +43,9 @@ Los resultados se aplican para estimar el impacto de distintos escenarios de tip
 - Test Ljung-Box: Q* = 14,30 · p-valor = 0,766 (residuos ruido blanco ✓)
 - Evaluado sobre 150+ especificaciones alternativas con búsqueda exhaustiva
 
-### Forecast a 12 meses (mayo 2026 – abril 2027)
+### Forecast a 12 meses (abril 2026 – marzo 2027)
+
+El modelo se estimó con la muestra enero 2007 – marzo 2026 (231 observaciones), que es el periodo común con la serie de compraventas del INE. Por eso el primer mes proyectado es abril de 2026.
 
 | Escenario | Euríbor previsto | Compraventas estimadas |
 |-----------|:----------------:|:---------------------:|
@@ -53,6 +54,26 @@ Los resultados se aplican para estimar el impacto de distintos escenarios de tip
 | **Pesimista** (IC 95% superior) | ~5,6% | <40.000 op./mes |
 
 La predicción central (~3,28% a 12 meses) converge con las proyecciones del BCE de marzo de 2026 (rango implícito Euríbor 12M: 2,6–3,3%), lo que constituye una **validación institucional externa** del modelo.
+
+### Nota de corrección (diciembre de 2026)
+
+Al preparar la actualización mensual automática detecté un error en el fichero Excel con el que se cargó el Euríbor en el trabajo. En ocho meses, de diciembre de 2021 a julio de 2022, los valores estaban divididos por diez millones (por ejemplo, julio de 2022 figuraba como 0,0000000992 en lugar de 0,9915). Como la celda tenía formato de tres decimales, Excel mostraba 0,000 y el fallo no se veía. Probablemente se produjo al pasar a Excel el CSV descargado del BCE, que tiene los valores correctos y es el que está en la carpeta `datos/`.
+
+El efecto es que la serie de estimación tenía una meseta artificial en cero durante esos ocho meses. Las cifras de este README, de la memoria y de la presentación son las del trabajo tal como se entregó. En la tabla siguiente se comparan con las que se obtienen al reestimar el mismo modelo con los datos correctos y la misma muestra (enero 2007 – marzo 2026):
+
+| | Trabajo entregado | Datos corregidos |
+|---|:---:|:---:|
+| AICc del ARIMA(3,1,2) | –274,56 | –326,58 |
+| MAE | 0,0656 | 0,0610 |
+| RMSE | 0,1290 | 0,1153 |
+| SMAPE | 17,08% | 9,87% |
+| Ljung-Box (p-valor, 24 retardos) | 0,766 | 0,146 |
+| Previsión central a 12 meses (marzo 2027) | 3,28% | 3,43% |
+| IC 95% a 12 meses | 0,99% – 5,57% | 1,09% – 5,76% |
+
+Con los datos corregidos el ARIMA(3,1,2) se ajusta mejor y sus residuos siguen siendo ruido blanco, pero ya no es el modelo que elige `auto.arima()`: el criterio AICc se queda con un ARIMA(4,1,0)(1,0,0)[12] (AICc = –329,17), con una previsión a 12 meses del 3,47%. La previsión central del ARIMA(3,1,2) queda algo por encima del rango implícito en las proyecciones del BCE de marzo de 2026 (2,6–3,3%), de modo que la convergencia con el BCE señalada en el trabajo es más débil de lo que se indicaba.
+
+No cambian de forma apreciable los estadísticos descriptivos (la media pasa de 1,914% a 1,915%), la correlación de Pearson con las compraventas (de 0,454 a 0,457) ni la conclusión de que el ARIMA se ajusta mucho mejor que Prophet. La actualización mensual automática no se ve afectada, porque descarga los datos directamente del BCE.
 
 ---
 
@@ -63,12 +84,26 @@ euribor-forecast-arima-prophet/
 │
 ├── README.md
 │
+├── .github/workflows/
+│   └── actualizar_forecast.yml   # GitHub Actions: actualización mensual automática
+│
+├── automatizacion/
+│   ├── actualizar_forecast.R     # Script R de la actualización mensual
+│   └── actualizar_forecast.py    # Control en Python (mismo ARIMA, mismos datos)
+│
 ├── codigo_R/
-│   └── proyecto_euribor.R        # Script R completo (todas las fases)
+│   └── Anexo_I_Codigo_R_Formateado.pdf  # Código R completo del trabajo (Anexo I)
 │
 ├── datos/
-│   ├── EURIBOR_12M.xlsx          # Serie Euríbor 12M (BCE, ene 1999 – abr 2026, n=328)
-│   └── COMPRAVENTA.xlsx          # Compraventas vivienda (INE, ene 2007 – mar 2026, n=231)
+│   ├── ECB Data Portal_20260519105141.csv  # Euríbor 12M, descarga del BCE (ene 1994 – abr 2026)
+│   └── COMPRAVENTA VIVIENDAS.xlsm          # Compraventas vivienda (INE, ene 2007 – mar 2026)
+│
+├── resultados/                   # Generado cada mes por la actualización automática
+│   ├── RESUMEN.md                # Última proyección y evaluación fuera de muestra
+│   ├── proyecciones_historico.csv
+│   ├── evaluacion.csv / evaluacion_resumen.csv
+│   ├── control_r_python.csv
+│   └── euribor_12m_bce.csv       # Serie descargada en la última actualización
 │
 ├── graficos/
 │   ├── g1_evolucion.png          # Evolución histórica Euríbor + Compraventas
@@ -79,13 +114,15 @@ euribor-forecast-arima-prophet/
 │   ├── g6_forecast_arima.png     # Forecast ARIMA 12 meses con IC
 │   ├── g7_comparacion.png        # Comparación ARIMA vs Prophet
 │   ├── g8_escenarios.png         # Tres escenarios de evolución
-│   └── g9_forecast_24meses.png   # Forecast a 24 meses (justificación horizonte)
+│   ├── g9_forecast_24meses.png   # Forecast a 24 meses (justificación horizonte)
+│   ├── forecast_mensual.png      # Última proyección mensual (actualización automática)
+│   └── evolucion_proyecciones.png # Proyecciones de cada mes frente al dato real
 │
 ├── memoria/
-│   └── MEMORIA_PROYECTO_JLLF.pdf # Documento completo (40 páginas)
+│   └── MEMORIA SERIES TEMPORALES EURIBOR-VIVIENDA.pdf  # Memoria completa
 │
 └── presentacion/
-    └── PRESENTACION_JLLF.pptx    # Presentación ejecutiva (defensa oral)
+    └── Presentacion Series temporales_JLLF.pptx         # Presentación (defensa oral)
 ```
 
 ---
@@ -94,8 +131,11 @@ euribor-forecast-arima-prophet/
 
 | Serie | Fuente | Período | Observaciones |
 |-------|--------|---------|:-------------:|
-| Euríbor 12M (media mensual) | [Portal de Datos BCE](https://data.ecb.europa.eu/data/datasets/FM/FM.M.U2.EUR.RT.MM.EURIBOR1YD_.HSTA) | Ene 1999 – Abr 2026 | 328 |
+| Euríbor 12M (media mensual) · análisis descriptivo | [Portal de Datos BCE](https://data.ecb.europa.eu/data/datasets/FM/FM.M.U2.EUR.RT.MM.EURIBOR1YD_.HSTA) | Ene 1999 – Abr 2026 | 328 |
+| Euríbor 12M · muestra de estimación de ARIMA y descomposición | Portal de Datos BCE | Ene 2007 – Mar 2026 | 231 |
 | Compraventas vivienda residencial | [INE – Tabla 6150](https://www.ine.es/jaxiT3/Tabla.htm?t=6150) | Ene 2007 – Mar 2026 | 231 |
+
+La muestra de estimación coincide con el periodo común de las dos series, porque el modelo se ajustó sobre el conjunto de datos unido. El CSV de la carpeta `datos/` es la descarga completa del BCE, que empieza en enero de 1994.
 
 ### Estadísticos descriptivos
 
@@ -122,7 +162,7 @@ euribor-forecast-arima-prophet/
 - Metodología Box-Jenkins: ACF/PACF → identificación → estimación
 - Selección automática con `auto.arima()` (stepwise=FALSE, approximation=FALSE)
 - Evaluación de 150+ especificaciones por AICc
-- Modelo óptimo: **ARIMA(3,1,2)**
+- Modelo óptimo: **ARIMA(3,1,2)**, estimado sobre enero 2007 – marzo 2026
 - Validación: test Ljung-Box, análisis de residuos, `checkresiduals()`
 - Forecast a 12 y 24 meses con IC al 80% y 95%
 
@@ -136,6 +176,24 @@ euribor-forecast-arima-prophet/
 - Métricas: MAE, RMSE, SMAPE (MAPE descartado por valores ≤0 en 2016–2022)
 - Construcción de tres escenarios a partir de los intervalos de confianza al 95% de ARIMA
 - Validación externa con proyecciones macroeconómicas del BCE (marzo 2026)
+
+---
+
+## Actualización mensual automática
+
+Desde diciembre de 2026 la proyección a 12 meses se rehace cada mes de forma automática con GitHub Actions. El día 3 de cada mes (con un segundo intento el día 6, por si el BCE aún no ha publicado) el script `automatizacion/actualizar_forecast.R`:
+
+1. Descarga del BCE la media mensual del Euríbor 12M desde enero de 1994 hasta el último mes publicado.
+2. Reestima el ARIMA(3,1,2) del trabajo, que se mantiene fijo como modelo principal para que las proyecciones de cada mes sean comparables.
+3. Estima en paralelo un `auto.arima()` por AICc como modelo de control. Con la serie completa puede elegir una especificación distinta, que queda registrada cada mes.
+4. Proyecta 12 meses con intervalos al 80% y 95% y añade el resultado a `resultados/proyecciones_historico.csv`.
+5. Compara las proyecciones ya vencidas con el dato real publicado (MAE, RMSE, SMAPE y cobertura del IC 95% por horizonte), lo que da una evaluación fuera de muestra real.
+
+Un script en Python reestima el mismo ARIMA(3,1,2) con `statsmodels` sobre los mismos datos y comprueba que la proyección coincide con la de R.
+
+La última proyección y la evaluación acumulada están en **[resultados/RESUMEN.md](resultados/RESUMEN.md)**.
+
+Nota: la actualización mensual usa toda la serie desde 1994, mientras que el trabajo original se estimó con la muestra 2007–2026. Por eso sus cifras no coinciden exactamente con las de las tablas anteriores, que corresponden al trabajo entregado.
 
 ---
 
@@ -154,6 +212,8 @@ library(prophet)      # Modelo Prophet (Meta)
 ```
 
 Versión de R utilizada: **R 4.x** · Entorno: **RStudio**
+
+La actualización mensual usa `forecast`, `dplyr`, `readr` y `ggplot2` en R, y `pandas` y `statsmodels` en Python.
 
 ---
 
@@ -197,4 +257,4 @@ Este proyecto se distribuye bajo licencia [MIT](LICENSE). Los datos utilizados p
 
 ---
 
-*Proyecto desarrollado como Trabajo de Análisis de Series Temporales · Julio 2026*
+*Proyecto desarrollado como Trabajo de Análisis de Series Temporales · Julio 2026 · Actualización mensual automática desde diciembre de 2026*

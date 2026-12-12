@@ -1,0 +1,60 @@
+name: Actualizar forecast Euríbor 12M
+
+# Se ejecuta el día 3 de cada mes y, por si el BCE aún no hubiera publicado
+# la media del mes anterior, otra vez el día 6. Si no hay dato nuevo, el
+# script de R no cambia nada. También se puede lanzar a mano desde la
+# pestaña Actions con el botón "Run workflow".
+on:
+  schedule:
+    - cron: "0 6 3 * *"
+    - cron: "0 6 6 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Instalar paquetes de R
+        run: Rscript -e 'install.packages(c("forecast", "dplyr", "readr", "ggplot2"))'
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar paquetes de Python
+        run: pip install pandas statsmodels
+
+      - name: Actualizar el forecast (R)
+        run: Rscript automatizacion/actualizar_forecast.R
+
+      - name: Control con Python
+        run: python automatizacion/actualizar_forecast.py
+
+      - name: Guardar resultados en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898733+github-actions[bot]@users.noreply.github.com"
+          git add resultados graficos/forecast_mensual.png graficos/evolucion_proyecciones.png
+          if git diff --cached --quiet; then
+            echo "Sin cambios: no hay dato nuevo del BCE."
+          else
+            ORIGEN=$(tail -n 1 resultados/euribor_12m_bce.csv | cut -d, -f1)
+            git commit -m "Actualización mensual del forecast (último dato ${ORIGEN})"
+            git push
+          fi

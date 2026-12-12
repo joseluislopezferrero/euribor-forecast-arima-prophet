@@ -92,7 +92,9 @@ euribor-forecast-arima-prophet/
 │   └── actualizar_forecast.py    # Control en Python (mismo ARIMA, mismos datos)
 │
 ├── codigo_R/
-│   └── Anexo_I_Codigo_R_Formateado.pdf  # Código R completo del trabajo (Anexo I)
+│   ├── proyecto_euribor.R               # Script R reproducible del trabajo (datos de datos/)
+│   ├── control_proyecto_euribor.py      # Control en Python de las cifras clave
+│   └── Anexo_I_Codigo_R_Formateado.pdf  # Código R tal como se entregó (Anexo I)
 │
 ├── datos/
 │   ├── ECB Data Portal_20260519105141.csv  # Euríbor 12M, descarga del BCE (ene 1994 – abr 2026)
@@ -176,6 +178,19 @@ La muestra de estimación coincide con el periodo común de las dos series, porq
 - Métricas: MAE, RMSE, SMAPE (MAPE descartado por valores ≤0 en 2016–2022)
 - Construcción de tres escenarios a partir de los intervalos de confianza al 95% de ARIMA
 - Validación externa con proyecciones macroeconómicas del BCE (marzo 2026)
+
+---
+
+## Cómo reproducir el trabajo
+
+El script `codigo_R/proyecto_euribor.R` reproduce todas las fases del trabajo (análisis descriptivo, estacionariedad, ARIMA, Prophet, comparación, escenarios y horizonte de 24 meses) con los ficheros de la carpeta `datos/`. Se ejecuta desde la raíz del repositorio:
+
+```bash
+Rscript codigo_R/proyecto_euribor.R
+python codigo_R/control_proyecto_euribor.py   # opcional: comprueba las cifras clave en Python
+```
+
+Los gráficos y resultados se guardan en `salidas_reproduccion/`, sin tocar los del trabajo entregado. Como el Euríbor se lee del CSV del BCE, los resultados coinciden con la columna «Datos corregidos» de la nota de corrección, no con las cifras originales. El código tal como se entregó está en `codigo_R/Anexo_I_Codigo_R_Formateado.pdf`.
 
 ---
 

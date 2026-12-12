@@ -47,3 +47,6 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Salidas del script de reproducción del trabajo
+salidas_reproduccion/
